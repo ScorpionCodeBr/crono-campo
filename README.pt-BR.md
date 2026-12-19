@@ -2,17 +2,35 @@
 
 [English](README.md) | **Português**
 
-Caderno de evidências de campo **offline-first** que conecta **`forensic-email`**, **`cronohash`** e **`resilientmesh-protocol`** (**zero dependências externas**, Python 3.10+).
+O **Crono Campo** é um **caderno digital de evidências offline-first** — feito para provar depois que um conjunto de arquivos (fotos, atas, PDFs, áudios, laudos) **já existia exatamente daquele jeito** e **não foi alterado**.
 
-- Hash **SHA-256** imediato de arquivos locais (recusa symlinks por segurança).
-- **Árvore Merkle SHA-256** com separação de domínio (`0x00` para folhas, `0x01` para nós internos) e prova de inclusão para cada item.
-- **Assinatura Ed25519** sobre JSON canônico gerando pacote pronto para ancoragem temporal posterior e verificável offline (inclusive pelo **`cypherverify`**).
+Ele atua como uma ponte prática no ecossistema ScorpionCodeBr entre **`forensic-email`**, **`cronohash`** e **`resilientmesh-protocol`**, com **zero dependências externas** (apenas biblioteca padrão do Python 3.10+).
+
+## Na prática, como funciona
+1. **Sem internet (em campo):** você executa `seal` sobre os arquivos coletados.
+2. O programa calcula o **hash SHA-256** de cada arquivo (recusando symlinks por segurança).
+3. Organiza todos os hashes em uma **árvore Merkle SHA-256** com separação de domínio (`0x00` para folhas e `0x01` para nós internos), gerando uma **prova de inclusão individual** para cada arquivo.
+4. **Assina o pacote com sua chave local Ed25519** sobre JSON canônico, gerando um único arquivo `bundle.json` leve, com `sha256` interno, pronto para ser **verificado offline** (`crono-campo verify` ou `cypherverify`) e **ancorado depois** quando houver conexão.
+
+## Para que serve no dia a dia
+- **Vistorias e perícias** (engenharia, seguros, obras, condomínios)
+- **Atas, contratos e documentos de campo**
+- **Jornalismo independente, ONGs ou denúncias** onde se quer preservar integridade e autoria sem depender de nuvem ou servidor central
+- **Operação offline / contingência:** o pacote pode circular localmente ou via redes resilientes (como **`resilientmesh-protocol`**) antes de ser ancorado
 
 ## Uso
 ```bash
-python3 -m crono_campo.cli seal --seed-hex <64-hex> --title "Vistoria 01" --out bundle.json foto.jpg ata.pdf
+# Selar arquivos em campo (gera bundle.json assinado + merkle_root)
+python3 -m crono_campo.cli seal --seed-hex <64-hex> --title "Vistoria 01" --note "Registro offline" --out bundle.json foto.jpg ata.pdf
+
+# Verificar assinatura Ed25519, SHA-256 interno e todas as provas Merkle
 python3 -m crono_campo.cli verify bundle.json
 ```
+
+> **Dica de segurança:** nunca versione sua chave privada (`*.key` já está no `.gitignore`).
+
+## Limite honesto da v0.1.0
+O pacote gerado pela v0.1.0 prova **integridade** (nenhum arquivo foi alterado) e **autoria** (quem assinou com a chave Ed25519 correspondente). Porém, **o relógio local sozinho não prova a data perante terceiros**. Para prova temporal forte, a raiz Merkle (`merkle_root`) deve ser ancorada posteriormente em uma fonte pública e independente (como blockchain Bitcoin ou serviço externo de carimbo de tempo).
 
 ## Licença
 MIT — inclui a implementação Ed25519 RFC 8032 em Python puro do `cypherlibrary` (MIT).

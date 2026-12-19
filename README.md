@@ -2,17 +2,35 @@
 
 **English** | [Português](README.pt-BR.md)
 
-Offline-first field evidence notebook bridging **`forensic-email`**, **`cronohash`**, and **`resilientmesh-protocol`** (**zero external runtime dependencies**, Python 3.10+).
+**Crono Campo** is an **offline-first field evidence notebook** — built to prove later that a set of files (photos, meeting minutes, PDFs, audio recordings, inspection reports) **existed in that exact form** and **was not tampered with**.
 
-- Immediate **SHA-256** hashing of local files (refuses symlinks).
-- Domain-separated **SHA-256 Merkle tree** (`0x00` leaves, `0x01` internal nodes) with inclusion proofs for every entry.
-- **Ed25519 signature** over canonical JSON producing an anchor-ready bundle carrying a top-level `sha256` digest (also verifiable offline by **`cypherverify`**).
+It serves as a practical bridge inside the ScorpionCodeBr ecosystem between **`forensic-email`**, **`cronohash`**, and **`resilientmesh-protocol`**, with **zero external runtime dependencies** (Python 3.10+ standard library only).
+
+## How it works in practice
+1. **Offline (in the field):** run `seal` over the collected files.
+2. It computes the **SHA-256 hash** of each regular file (refusing symlinks for safety).
+3. It builds a **domain-separated SHA-256 Merkle tree** (`0x00` for leaves, `0x01` for internal nodes), generating an **individual inclusion proof** for every file.
+4. It **signs the canonical JSON payload with your local Ed25519 key**, emitting a single lightweight `bundle.json` carrying a top-level `sha256` digest — ready to be **verified offline** (`crono-campo verify` or `cypherverify`) and **anchored later** once connectivity is available.
+
+## Everyday use cases
+- **Field inspections and forensics** (engineering, insurance, construction sites, property reports)
+- **Meeting minutes, contracts, and field records**
+- **Independent journalism, NGOs, or whistleblowing** where preserving integrity and authorship without relying on a cloud server matters
+- **Offline / contingency workflows:** bundles can move locally or over resilient networks (such as **`resilientmesh-protocol`**) before external anchoring
 
 ## Usage
 ```bash
-python3 -m crono_campo.cli seal --seed-hex <64-hex> --title "Inspection 01" --out bundle.json photo.jpg report.pdf
+# Seal files in the field (writes signed bundle.json + merkle_root)
+python3 -m crono_campo.cli seal --seed-hex <64-hex> --title "Inspection 01" --note "Offline record" --out bundle.json photo.jpg report.pdf
+
+# Verify Ed25519 signature, internal SHA-256, and every Merkle inclusion proof
 python3 -m crono_campo.cli verify bundle.json
 ```
+
+> **Security note:** never commit your private key (`*.key` is already in `.gitignore`).
+
+## Honest limitation of v0.1.0
+A v0.1.0 bundle proves **integrity** (nothing changed) and **authorship** (who signed with the corresponding Ed25519 key). However, **the local clock alone does not prove the timestamp to third parties**. For strong temporal proof, the `merkle_root` must be anchored later in an independent public source (such as the Bitcoin blockchain or an external timestamping service).
 
 ## License
 MIT — includes the pure-Python RFC 8032 Ed25519 implementation from `cypherlibrary` (MIT).
