@@ -34,3 +34,25 @@ O pacote gerado pela v0.1.0 prova **integridade** (nenhum arquivo foi alterado) 
 
 ## Licença
 MIT — inclui a implementação Ed25519 RFC 8032 em Python puro do `cypherlibrary` (MIT).
+
+## Interoperabilidade com Ancoragem e Mesh (`v0.2`)
+
+Conecta pacotes selados offline às ferramentas de ancoragem (`cronohash`,
+`forensic-email`, OpenTimestamps) e ao transporte em contingência
+(`resilientmesh-protocol`):
+
+```bash
+# Exporta pedido compacto de ancoragem (crono-campo-anchor-request-v1)
+python -m crono_campo.cli anchor-request bundle.json --out anchor.json
+
+# Fragmenta o pacote em chunks base64 com sha256 calibrados por partition_sim
+python -m crono_campo.cli mesh-split bundle.json --out-dir ./mesh \
+  --from-partition-report partition_sim.json
+
+# Reassembla e verifica criptograficamente todos os chunks e o bundle
+python -m crono_campo.cli mesh-join ./mesh/manifest.json --out joined.json
+```
+
+O tamanho máximo de chunk é reduzido deterministicamente quando
+`delivery_rate` cai ou `latency_p95_s` sobe em um relatório `partition_sim`
+verificado por `sha256`.
