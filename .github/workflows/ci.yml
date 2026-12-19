@@ -1,0 +1,25 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Instalar ferramentas de teste
+        run: python -m pip install --upgrade pytest ruff
+      - name: Lint crítico (ruff)
+        run: ruff check --select E9,F,B,S crono_campo
+      - name: Executar testes
+        run: PYTHONPATH=. pytest -q
