@@ -34,3 +34,24 @@ A v0.1.0 bundle proves **integrity** (nothing changed) and **authorship** (who s
 
 ## License
 MIT — includes the pure-Python RFC 8032 Ed25519 implementation from `cypherlibrary` (MIT).
+
+## Anchoring & Contingency Mesh Interoperability (`v0.2`)
+
+Connects sealed bundles offline to anchoring tools (`cronohash`,
+`forensic-email`, OpenTimestamps) and store-and-forward contingency transport
+(`resilientmesh-protocol`):
+
+```bash
+# Export compact Merkle-root anchoring request (crono-campo-anchor-request-v1)
+python -m crono_campo.cli anchor-request bundle.json --out anchor.json
+
+# Split bundle into hashed base64 chunks calibrated from a partition_sim report
+python -m crono_campo.cli mesh-split bundle.json --out-dir ./mesh \
+  --from-partition-report partition_sim.json
+
+# Reassemble and cryptographically verify chunks
+python -m crono_campo.cli mesh-join ./mesh/manifest.json --out joined.json
+```
+
+Chunk size is deterministically reduced when `delivery_rate` drops or
+`latency_p95_s` rises in a verified `partition_sim` report.
