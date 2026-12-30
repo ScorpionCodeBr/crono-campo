@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Crono-Campo — Caderno Offline de Evidências (PWA)</title>
+  <link rel="manifest" href="manifest.webmanifest" />
+  <style>
+    :root { --bg:#f8fafc; --card:#ffffff; --ink:#0f172a; --muted:#475569; --accent:#0369a1; --border:#cbd5e1; }
+    * { box-sizing:border-box; }
+    body { margin:0; font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif; background:var(--bg); color:var(--ink); }
+    main { max-width:760px; margin:0 auto; padding:1.5rem 1rem 4rem; }
+    .card { background:var(--card); border:1px solid var(--border); border-radius:12px; padding:1.15rem; margin-bottom:1rem; }
+    h1 { margin:0 0 0.35rem; font-size:1.55rem; }
+    label { display:block; font-size:0.82rem; color:var(--muted); margin-top:0.6rem; margin-bottom:0.2rem; }
+    input, textarea { width:100%; padding:0.55rem; border:1px solid var(--border); border-radius:8px; font-size:0.9rem; }
+    .btns { display:flex; flex-wrap:wrap; gap:0.5rem; margin-top:0.85rem; }
+    button { padding:0.55rem 0.9rem; border-radius:8px; border:1px solid var(--border); background:#fff; cursor:pointer; font-weight:600; }
+    button.primary { background:var(--accent); color:#fff; border-color:var(--accent); }
+    .entry { border-top:1px solid var(--border); padding-top:0.75rem; margin-top:0.75rem; font-size:0.86rem; }
+    code { font-family:ui-monospace,SFMono-Regular,Menlo,monospace; word-break:break-all; font-size:0.78rem; color:var(--accent); }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Crono-Campo · Caderno Offline (PWA)</h1>
+    <p style="color:var(--muted);margin-top:0;font-size:0.92rem">Captura local em campo sem internet com encadeamento SHA-256 imediato e exportação de manifesto JSON pronto para ancoragem.</p>
+
+    <section class="card">
+      <label for="title">Título da evidência</label>
+      <input id="title" type="text" placeholder="Ex.: Vistoria Ponte km 42" />
+      <label for="notes">Relato / Observação de campo</label>
+      <textarea id="notes" rows="3" placeholder="Descreva fatos objetivos, coordenadas ou testemunhas..."></textarea>
+      <div class="btns">
+        <button type="button" class="primary" id="btn-add">Selar Registro (SHA-256)</button>
+        <button type="button" id="btn-export">Exportar Manifesto JSON</button>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2 style="margin:0;font-size:1.05rem">Cadeia Local (<span id="count">0</span> registros)</h2>
+      <div id="entries"></div>
+    </section>
+  </main>
+
+  <script>
+    const KEY = "crono_campo_pwa_v1";
+    let entries = JSON.parse(localStorage.getItem(KEY) || "[]");
+
+    async function sha256Hex(str) {
+      const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(str));
+      return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, "0")).join("");
+    }
+
+    function render() {
+      document.getElementById("count").textContent = String(entries.length);
+      document.getElementById("entries").innerHTML = entries.slice().reverse().map(e => `
+        <div class="entry">
+          <div><strong>#${e.seq} — ${e.title}</strong> · <span style="color:var(--muted)">${e.captured_at}</span></div>
+          <p style="margin:0.3rem 0">${e.notes}</p>
+          <div>Hash: <code>${e.entry_hash}</code></div>
+          <div>Prev: <code>${e.prev_hash}</code></div>
+        </div>
+      `).join("") || `<p style="color:var(--muted);font-size:0.86rem">Nenhum registro selado ainda.</p>`;
+    }
+
+    document.getElementById("btn-add").addEventListener("click", async () => {
+      const title = document.getElementById("title").value.trim();
+      const notes = document.getElementById("notes").value.trim();
+      if (!title || !notes) return;
+      const prev_hash = entries.length ? entries[entries.length - 1].entry_hash : "0".repeat(64);
+      const seq = entries.length + 1;
+      const captured_at = new Date().toISOString();
+      const payload = `CRONO_CAMPO_V1|${seq}|${captured_at}|${prev_hash}|${title}|${notes}`;
+      const entry_hash = await sha256Hex(payload);
+      entries.push({ seq, captured_at, title, notes, prev_hash, entry_hash });
+      localStorage.setItem(KEY, JSON.stringify(entries));
+      document.getElementById("title").value = "";
+      document.getElementById("notes").value = "";
+      render();
+    });
+
+    document.getElementById("btn-export").addEventListener("click", () => {
+      const blob = new Blob([JSON.stringify({ schema: "crono-campo-pwa-v1", entries }, null, 2)], { type: "application/json" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "crono-campo-manifest.json";
+      a.click();
+    });
+
+    render();
+  </script>
+</body>
+</html>
