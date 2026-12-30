@@ -61,3 +61,8 @@ def test_symlink_is_refused(tmp_path):
     os.symlink(real, link)
     with pytest.raises(EvidenceError):
         seal_bundle(b"\x77" * 32, [link], title="Teste symlink")
+
+
+def test_seal_empty_files_raises_error():
+    with pytest.raises(EvidenceError, match="informe ao menos um arquivo de evidência"):
+        seal_bundle(b"\x88" * 32, [], title="Vazia")
