@@ -1,0 +1,9 @@
+{
+  "name": "Crono-Campo — Caderno Offline de Evidências",
+  "short_name": "Crono-Campo",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#f8fafc",
+  "theme_color": "#0369a1",
+  "description": "Offline-first field evidence notebook with immediate SHA-256 chaining and anchor-ready JSON manifest export."
+}
