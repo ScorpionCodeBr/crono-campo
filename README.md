@@ -29,8 +29,8 @@ python3 -m crono_campo.cli verify bundle.json
 
 > **Security note:** never commit your private key (`*.key` is already in `.gitignore`).
 
-## Honest limitation of v0.1.0
-A v0.1.0 bundle proves **integrity** (nothing changed) and **authorship** (who signed with the corresponding Ed25519 key). However, **the local clock alone does not prove the timestamp to third parties**. For strong temporal proof, the `merkle_root` must be anchored later in an independent public source (such as the Bitcoin blockchain or an external timestamping service).
+## Honest limitation
+A bundle proves **integrity** (nothing changed) and **authorship** (who signed with the corresponding Ed25519 key). However, **the local clock alone does not prove the timestamp to third parties**. For strong temporal proof, the `merkle_root` must be anchored later in an independent public source (such as the Bitcoin blockchain or an external timestamping service).
 
 ## License
 MIT — includes the pure-Python RFC 8032 Ed25519 implementation from `cypherlibrary` (MIT).
@@ -55,3 +55,22 @@ python -m crono_campo.cli mesh-join ./mesh/manifest.json --out joined.json
 
 Chunk size is deterministically reduced when `delivery_rate` drops or
 `latency_p95_s` rises in a verified `partition_sim` report.
+
+## Cross-verification by cypherverify
+
+A bundle sealed by this CLI is also verified end to end by
+**`cypherverify`**, the ecosystem's independent verifier (signature,
+bundle digest, every Merkle proof and a full root recomputation).
+`tests/test_cross_verify_cypherverify.py` seals a real bundle with this
+CLI and checks it under cypherverify plus an independent in-test oracle;
+a tampered bundle is rejected by cypherverify. The tests skip cleanly
+when the sibling cypherverify checkout is absent.
+
+## Web / PWA surface — a different, lighter tool
+
+The PWA in `web/` (mirrored in `docs/`) is a quick text-note notebook:
+it chains SHA-256 hashes of typed notes (`crono-campo-pwa-v1`) in the
+browser. It is **not** a sealed bundle — it does not hash files, build
+a Merkle tree or sign with Ed25519, and neither the CLI nor
+cypherverify verifies its export. For verifiable evidence, seal files
+with the CLI; use the PWA only for fast field notes.

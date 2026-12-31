@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "crono-campo"
-version = "0.1.0"
+version = "0.2.0"
 description = "Offline-first field evidence notebook with immediate SHA-256 hashing, Ed25519 signing, Merkle inclusion proofs, and anchor-ready manifests."
 readme = "README.md"
 license = {text = "MIT"}

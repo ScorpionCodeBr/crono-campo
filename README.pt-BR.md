@@ -29,8 +29,8 @@ python3 -m crono_campo.cli verify bundle.json
 
 > **Dica de segurança:** nunca versione sua chave privada (`*.key` já está no `.gitignore`).
 
-## Limite honesto da v0.1.0
-O pacote gerado pela v0.1.0 prova **integridade** (nenhum arquivo foi alterado) e **autoria** (quem assinou com a chave Ed25519 correspondente). Porém, **o relógio local sozinho não prova a data perante terceiros**. Para prova temporal forte, a raiz Merkle (`merkle_root`) deve ser ancorada posteriormente em uma fonte pública e independente (como blockchain Bitcoin ou serviço externo de carimbo de tempo).
+## Limite honesto
+O pacote gerado prova **integridade** (nenhum arquivo foi alterado) e **autoria** (quem assinou com a chave Ed25519 correspondente). Porém, **o relógio local sozinho não prova a data perante terceiros**. Para prova temporal forte, a raiz Merkle (`merkle_root`) deve ser ancorada posteriormente em uma fonte pública e independente (como blockchain Bitcoin ou serviço externo de carimbo de tempo).
 
 ## Licença
 MIT — inclui a implementação Ed25519 RFC 8032 em Python puro do `cypherlibrary` (MIT).
@@ -56,3 +56,24 @@ python -m crono_campo.cli mesh-join ./mesh/manifest.json --out joined.json
 O tamanho máximo de chunk é reduzido deterministicamente quando
 `delivery_rate` cai ou `latency_p95_s` sobe em um relatório `partition_sim`
 verificado por `sha256`.
+
+## Verificação cruzada pelo cypherverify
+
+Um pacote selado por esta CLI também é verificado de ponta a ponta pelo
+**`cypherverify`**, o verificador independente do ecossistema
+(assinatura, sha256 do pacote, todas as provas Merkle e recomputação
+completa da raiz). O arquivo `tests/test_cross_verify_cypherverify.py`
+sela um pacote real com esta CLI e o confere no cypherverify e num
+oráculo independente dentro do teste; um pacote adulterado é rejeitado
+pelo cypherverify. Os testes pulam limpo quando o checkout irmão do
+cypherverify não está presente.
+
+## Superfície web / PWA — uma ferramenta diferente e mais leve
+
+A PWA em `web/` (espelhada em `docs/`) é um caderno rápido de notas de
+texto: encadeia hashes SHA-256 das notas digitadas (`crono-campo-pwa-v1`)
+no navegador. Ela **não** é um pacote selado — não calcula hash de
+arquivos, não monta árvore Merkle nem assina com Ed25519, e nem a CLI
+nem o cypherverify verificam o que ela exporta. Para evidência
+verificável, sele os arquivos com a CLI; use a PWA só para notas
+rápidas de campo.
