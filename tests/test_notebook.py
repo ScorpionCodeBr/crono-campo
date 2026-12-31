@@ -66,3 +66,43 @@ def test_symlink_is_refused(tmp_path):
 def test_seal_empty_files_raises_error():
     with pytest.raises(EvidenceError, match="informe ao menos um arquivo de evidência"):
         seal_bundle(b"\x88" * 32, [], title="Vazia")
+
+
+def test_verify_bundle_malformed_structures(tmp_path):
+    f1 = tmp_path / "doc.txt"
+    f1.write_bytes(b"content")
+    bundle = seal_bundle(b"\x99" * 32, [f1], title="Test")
+
+    # Not a dict payload
+    bad1 = dict(bundle)
+    bad1["payload"] = "not-a-dict"
+    assert not verify_bundle(bad1)
+
+    # Wrong schema
+    bad2 = json.loads(json.dumps(bundle))
+    bad2["payload"]["schema"] = "wrong-schema"
+    assert not verify_bundle(bad2)
+
+    # Invalid hex author/signature
+    bad3 = json.loads(json.dumps(bundle))
+    bad3["payload"]["author"] = "not-hex"
+    assert not verify_bundle(bad3)
+
+    bad4 = json.loads(json.dumps(bundle))
+    bad4["signature"] = "not-hex"
+    assert not verify_bundle(bad4)
+
+    # Missing or empty entries list / root
+    bad5 = json.loads(json.dumps(bundle))
+    bad5["payload"]["entries"] = []
+    assert not verify_bundle(bad5)
+
+    bad6 = json.loads(json.dumps(bundle))
+    bad6["payload"]["merkle_root"] = 12345
+    assert not verify_bundle(bad6)
+
+
+def test_seal_non_existent_file_raises_error(tmp_path):
+    missing = tmp_path / "does_not_exist.txt"
+    with pytest.raises(EvidenceError):
+        seal_bundle(b"\xaa" * 32, [missing], title="Missing")
